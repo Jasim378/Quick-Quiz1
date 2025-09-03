@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickQuiz: An Educational Platform</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles to enhance the look and feel */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .quiz-card {
+            background: linear-gradient(135deg, #ffffff, #f9fafb);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            transition: transform 0.3s ease-in-out, opacity 0.5s ease-in-out;
+        }
+        .quiz-card:not(#login-screen):hover {
+            transform: translateY(-5px);
+        }
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .option-btn:hover {
+            transform: translateX(4px);
+            background-color: #f3f4f6;
+        }
+        .option-btn.selected {
+            background-color: #60a5fa;
+            color: white;
+            border-color: #3b82f6;
+        }
+        .option-btn.correct {
+            background-color: #4ade80;
+            color: white;
+            border-color: #22c55e;
+        }
+        .option-btn.incorrect {
+            background-color: #f87171;
+            color: white;
+            border-color: #ef4444;
+        }
+        .category-btn {
+            background-color: #fff;
+            border: 1px solid #d1d5db;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            color: #374151;
+            transition: all 0.2s ease-in-out;
+            text-align: center;
+            cursor: pointer;
+        }
+        .category-btn:hover {
+            background-color: #60a5fa;
+            color: white;
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        /* Fade-in animation for elements */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="quiz-card w-full max-w-md p-8 text-center fade-in">
+        <h1 class="text-3xl font-bold text-gray-800">Login to QuickQuiz</h1>
+        <p class="text-gray-600 mt-2">Please enter your name to begin.</p>
+        <div class="mt-8 text-left">
+            <label for="username" class="block text-sm font-medium text-gray-700">Name</label>
+            <input type="text" id="username" placeholder="e.g., Jane Doe" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+            <p id="username-error" class="text-red-500 text-sm mt-1 hidden">Please enter your name.</p>
+        </div>
+        <button id="login-btn" class="mt-6 w-full bg-blue-500 text-white font-bold py-3 rounded-lg hover:bg-blue-600 transition-colors text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+            Login
+        </button>
+    </div>
+
+    <!-- Category Selection Screen (Initially Hidden) -->
+    <div id="category-selection-screen" class="hidden quiz-card w-full max-w-4xl p-8">
+        <h1 class="text-3xl font-bold text-gray-800 text-center">Enhance Your Skills</h1>
+        <p class="text-gray-600 mt-2 text-center">Choose an area you'd like to focus on today.</p>
+        <div id="category-grid" class="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <!-- Category buttons will be injected here by JavaScript -->
+        </div>
+        
+        <!-- History Section -->
+        <div id="history-container" class="mt-12 hidden">
+            <div class="border-t border-gray-200 pt-6">
+                <h2 class="text-2xl font-bold text-gray-800 text-center">Recent Activity</h2>
+                <div id="history-list" class="mt-4 space-y-3 max-h-48 overflow-y-auto pr-2">
+                    <!-- History items will be injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Main Quiz Container (Initially Hidden) -->
+    <div id="quiz-container" class="hidden quiz-card w-full max-w-2xl p-6 sm:p-8 rounded-2xl border border-gray-200">
+        
+        <!-- Quiz Header -->
+        <div id="quiz-header" class="fade-in">
+             <p id="welcome-message" class="text-right text-gray-500 text-sm mb-4"></p>
+            <h1 id="quiz-title" class="text-3xl font-bold text-gray-800 text-center">QuickQuiz</h1>
+            <p class="text-gray-500 text-center mt-2">Test your knowledge with our quick questions!</p>
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mt-6">
+                <div id="progress-bar" class="bg-blue-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Question and Options Area -->
+        <div id="quiz-body" class="mt-8">
+            <div id="question-area" class="fade-in">
+                <h2 id="question-text" class="text-xl font-semibold text-gray-700 mb-6 min-h-[56px]">Loading question...</h2>
+                <div id="options-container" class="space-y-3"></div>
+            </div>
+            <!-- Feedback and Explanation Area -->
+            <div id="feedback-area" class="hidden mt-6 text-center bg-gray-50 p-4 rounded-lg border">
+                <p id="feedback-text" class="font-medium"></p>
+                <p id="explanation-text" class="text-sm text-gray-600 mt-2"></p>
+            </div>
+        </div>
+        
+        <!-- Navigation Buttons -->
+        <div id="quiz-footer" class="mt-8 flex justify-end">
+            <button id="next-btn" class="bg-blue-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed" disabled>Next</button>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="hidden text-center fade-in">
+            <h2 class="text-3xl font-bold text-gray-800">Quiz Complete!</h2>
+            <p class="text-gray-600 mt-4 text-lg">Your final score is:</p>
+            <p id="score-text" class="text-5xl font-extrabold text-blue-500 my-4">0 / 0</p>
+            <p id="results-message" class="text-gray-500 mb-8"></p>
+            <div class="flex justify-center space-x-4">
+                <button id="back-to-skills-btn" class="bg-blue-500 text-white font-bold py-3 px-8 rounded-lg hover:bg-blue-600 transition-colors">Back to Skills</button>
+                <button id="logout-btn" class="bg-gray-500 text-white font-bold py-3 px-8 rounded-lg hover:bg-gray-600 transition-colors">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CATEGORY & QUIZ DATA ---
+        const skillCategories = [
+            'Communication', 'Logical Reasoning', 'Cognitive Power', 'IQ Test',
+            'Problem Solving', 'Critical Thinking', 'Memory Boost', 'Spatial Awareness',
+            'General Knowledge', 'Verbal Ability'
+        ];
+
+        const quizData = {
+            'Communication': [
+                { question: "Which of these is a key component of active listening?", options: ["Interrupting to ask questions", "Waiting for your turn to speak", "Providing feedback and paraphrasing", "Thinking about your reply"], correctAnswer: "Providing feedback and paraphrasing", explanation: "Active listening involves fully concentrating on what is being said, reflecting on it, and summarizing to show understanding, rather than just waiting to speak." },
+                { question: "What does the idiom 'bite the bullet' mean?", options: ["To eat something quickly", "To face a difficult situation with courage", "To go to the dentist", "To stop talking"], correctAnswer: "To face a difficult situation with courage", explanation: "The phrase originated from the practice of having soldiers bite on a bullet during surgery without anesthesia to cope with the pain." },
+                { question: "Non-verbal communication includes which of the following?", options: ["Tone of voice", "Word choice", "Grammar", "Text messages"], correctAnswer: "Tone of voice", explanation: "Tone of voice, body language, and facial expressions are all forms of non-verbal communication that convey meaning beyond the words themselves." },
+                { question: "What is the primary goal of constructive criticism?", options: ["To show someone they are wrong", "To help someone improve", "To win an argument", "To express anger"], correctAnswer: "To help someone improve", explanation: "Constructive criticism is meant to be helpful and provide specific, actionable suggestions for improvement, rather than simply being negative." }
+            ],
+            'Logical Reasoning': [
+                { question: "Find the next number in the series: 2, 5, 11, 23, ...", options: ["47", "46", "34", "31"], correctAnswer: "47", explanation: "The pattern is to multiply the previous number by 2 and add 1. (2*2+1=5), (5*2+1=11), (11*2+1=23), (23*2+1=47)." },
+                { question: "All cats are mammals. Mittens is a cat. Therefore, Mittens is a...", options: ["Dog", "Fish", "Mammal", "Bird"], correctAnswer: "Mammal", explanation: "This is a classic example of a deductive reasoning syllogism. If the first two premises are true, the conclusion must also be true." },
+                { question: "If A is taller than B, and B is taller than C, who is the tallest?", options: ["A", "B", "C", "Cannot be determined"], correctAnswer: "A", explanation: "This demonstrates the transitive property. If A > B and B > C, then it logically follows that A > C." },
+                { question: "A is the brother of B. C is the father of A. D is the brother of C. How is D related to B?", options: ["Father", "Uncle", "Brother", "Grandfather"], correctAnswer: "Uncle", explanation: "C is the father of both A and B. Since D is C's brother, D is the uncle of C's children, which includes B." }
+            ],
+            'Cognitive Power': [
+                { question: "What has an eye, but cannot see?", options: ["A storm", "A needle", "A potato", "A camera"], correctAnswer: "A needle", explanation: "This is a riddle that plays on the double meaning of the word 'eye'. A needle has an eye for thread." },
+                { question: "A man's father is my father's son... Who is in the portrait?", options: ["His son", "His father", "Himself", "His uncle"], correctAnswer: "His son", explanation: "'My father's son' is the speaker himself (since he has no brothers). So the phrase becomes 'that man's father is me.' Therefore, the man in the portrait is his son." },
+                { question: "How many months have 28 days?", options: ["1", "2", "6", "12"], correctAnswer: "12", explanation: "This is a trick question. All 12 months of the year have at least 28 days." },
+                { question: "What is always in front of you but can’t be seen?", options: ["The past", "Your nose", "The future", "The air"], correctAnswer: "The future", explanation: "The future is a concept that is always ahead of us in time, but we can never actually see it." }
+            ],
+            'IQ Test': [
+                { question: "Which of the numbers does not belong in the following series: 2, 3, 6, 7, 8, 14, 15, 30?", options: ["7", "8", "15", "30"], correctAnswer: "8", explanation: "The pattern is: +1, x2, +1, x2, ... The number 8 breaks this pattern, as it should be 7 x 2 = 14." },
+                { question: "Book is to Reading as Fork is to...", options: ["Drawing", "Writing", "Stirring", "Eating"], correctAnswer: "Eating", explanation: "This is a functional analogy. You use a book for the purpose of reading, and you use a fork for the purpose of eating." },
+                { question: "What is the number that is one half of one quarter of one tenth of 400?", options: ["2", "5", "8", "10"], correctAnswer: "5", explanation: "Working backwards: one tenth of 400 is 40. One quarter of 40 is 10. One half of 10 is 5." },
+                { question: "Find the answer that best completes the analogy: Tree is to Forest as Soldier is to...", options: ["Battle", "Gun", "Army", "General"], correctAnswer: "Army", explanation: "A forest is a large group of trees, and an army is a large group of soldiers. This is a part-to-whole analogy." }
+            ],
+            'Problem Solving': [
+                { question: "You have a 5-gallon jug and a 3-gallon jug. How can you measure exactly 4 gallons?", options: ["Fill 5, pour into 3, empty 3, pour rest from 5 into 3, fill 5, top up 3", "Fill 3, pour into 5, fill 3, pour into 5, empty 5", "Fill 5, empty it", "It is impossible"], correctAnswer: "Fill 5, pour into 3, empty 3, pour rest from 5 into 3, fill 5, top up 3", explanation: "Step 1: Fill the 5-gallon jug. Step 2: Pour from the 5 into the 3, leaving 2 gallons in the 5. Step 3: Empty the 3. Step 4: Pour the 2 gallons into the 3. Step 5: Refill the 5. Step 6: Pour from the 5 to fill the 3 (which needs 1 gallon), leaving exactly 4 in the 5-gallon jug." },
+                { question: "A farmer has 17 sheep and all but 9 die. How many are left?", options: ["17", "9", "8", "26"], correctAnswer: "9", explanation: "This is a classic riddle. The phrase 'all but 9' means that 9 are the ones that did *not* die, so 9 sheep are left." },
+                { question: "What is the first step in effective problem-solving?", options: ["Brainstorming solutions", "Implementing a plan", "Defining the problem", "Evaluating results"], correctAnswer: "Defining the problem", explanation: "You cannot solve a problem effectively if you don't fully understand what the problem is. A clear definition is crucial." },
+                { question: "Two people are in a desert...What is in their packs?", options: ["Water", "Food", "Gold", "Parachutes"], correctAnswer: "Parachutes", explanation: "This riddle implies the two people were in a plane crash. The person with the unopened parachute is dead, and the one with the opened parachute is alive." }
+            ],
+            'Critical Thinking': [
+                { question: "Which statement represents a fact rather than an opinion?", options: ["That movie was boring.", "The Earth revolves around the Sun.", "Blue is the best color.", "This is a difficult quiz."], correctAnswer: "The Earth revolves around the Sun.", explanation: "A fact is a statement that can be proven true or false. The Earth's revolution is a verifiable scientific fact, whereas the other options are subjective judgments." },
+                { question: "'Every time I wash my car, it rains.' This is an example of what logical fallacy?", options: ["Ad Hominem", "Straw Man", "False Cause (Post Hoc)", "Appeal to Authority"], correctAnswer: "False Cause (Post Hoc)", explanation: "The Post Hoc fallacy assumes that because one event happened after another, the first event must have caused the second. There is no causal link between washing a car and rain." },
+                { question: "What is a primary characteristic of a 'straw man' argument?", options: ["Attacking the person", "Misrepresenting an argument to make it easier to attack", "Circular reasoning", "Using an authority figure"], correctAnswer: "Misrepresenting an argument to make it easier to attack", explanation: "A 'straw man' is an intentionally weakened or misrepresented version of an opponent's argument that is easier to defeat." },
+                { question: "If all birds can fly, and a penguin is a bird, what can be concluded based *only* on these premises?", options: ["Penguins can fly.", "Penguins cannot fly.", "Some birds cannot fly.", "The first premise is flawed."], correctAnswer: "Penguins can fly.", explanation: "In critical thinking, you evaluate the logic based on the given premises, even if one premise is factually incorrect in the real world. Based *strictly* on the flawed premise, the logical conclusion is that penguins can fly." }
+            ],
+            'Memory Boost': [
+                { question: "Which mnemonic device is used for remembering the order of operations in math?", options: ["ROYGBIV", "PEMDAS/BODMAS", "SOHCAHTOA", "My Very Educated Mother..."], correctAnswer: "PEMDAS/BODMAS", explanation: "PEMDAS (Parentheses, Exponents, Multiplication/Division, Addition/Subtraction) helps remember the correct sequence for solving math equations." },
+                { question: "The 'Method of Loci' involves associating items with...", options: ["A song", "Specific physical locations", "A list of numbers", "Colors"], correctAnswer: "Specific physical locations", explanation: "This technique involves visualizing a familiar place, like your house, and 'placing' items you want to remember in different locations (loci) along a path." },
+                { question: "What is 'chunking' as a memory strategy?", options: ["Eating while studying", "Forgetting small details", "Grouping information into larger units", "Cramming information"], correctAnswer: "Grouping information into larger units", explanation: "Chunking breaks down long strings of information (like a phone number) into smaller, more manageable 'chunks' (e.g., 555-123-4567 instead of 5551234567)." }
+            ],
+            'Spatial Awareness': [
+                { question: "If you are facing North and turn right, then turn right again, what direction are you facing?", options: ["North", "East", "South", "West"], correctAnswer: "South", explanation: "Starting North, a right turn makes you face East. A second right turn from East makes you face South." },
+                { question: "Which 2D shape can be folded to make a cube?", options: ["A circle", "A triangle", "A net with 6 squares", "A rectangle"], correctAnswer: "A net with 6 squares", explanation: "A 'net' is a 2D pattern that can be folded to form a 3D shape. A cube is made of 6 square faces." },
+                { question: "Imagine a 3x3 grid... You move one square right, one down, one left. Where are you?", options: ["Top-left", "Center", "Middle-left", "Bottom-left"], correctAnswer: "Middle-left", explanation: "From the top-left (row 1, col 1), moving right puts you at (row 1, col 2). Moving down puts you at (row 2, col 2). Moving left puts you at (row 2, col 1), which is the middle-left square." },
+            ],
+            'General Knowledge': [
+                { question: "What is the capital city of Australia?", options: ["Sydney", "Melbourne", "Canberra", "Perth"], correctAnswer: "Canberra", explanation: "While Sydney is Australia's largest city, Canberra was chosen as the capital in 1908 as a compromise between the rivals Sydney and Melbourne." },
+                { question: "Which is the longest river in the world?", options: ["Amazon River", "Nile River", "Yangtze River", "Mississippi River"], correctAnswer: "Nile River", explanation: "The Nile River in northeastern Africa is traditionally considered the longest river in the world, flowing for approximately 6,650 kilometers (4,132 miles)." },
+                { question: "Who painted the Mona Lisa?", options: ["Vincent van Gogh", "Pablo Picasso", "Leonardo da Vinci", "Claude Monet"], correctAnswer: "Leonardo da Vinci", explanation: "The Mona Lisa is a world-famous portrait painted by the Italian High Renaissance artist Leonardo da Vinci between 1503 and 1506." },
+                { question: "What is the hardest natural substance on Earth?", options: ["Gold", "Iron", "Diamond", "Quartz"], correctAnswer: "Diamond", explanation: "Diamond ranks 10 on the Mohs scale of mineral hardness, making it the hardest known naturally occurring material." }
+            ],
+            'Verbal Ability': [
+                { question: "Which word is a synonym for 'ephemeral'?", options: ["Eternal", "Permanent", "Fleeting", "Strong"], correctAnswer: "Fleeting", explanation: "Ephemeral means lasting for a very short time, which makes 'fleeting' the best synonym." },
+                { question: "Which word is an antonym for 'benevolent'?", options: ["Kind", "Generous", "Malevolent", "Friendly"], correctAnswer: "Malevolent", explanation: "Benevolent means well-meaning and kindly. Its direct opposite is malevolent, which means having or showing a wish to do evil to others." },
+                { question: "Complete the analogy: Hot is to Cold as Wet is to ___.", options: ["Water", "Dry", "Rain", "Humid"], correctAnswer: "Dry", explanation: "The relationship in the analogy is one of opposites. Cold is the opposite of Hot, and Dry is the opposite of Wet." },
+                { question: "What does the prefix 'sub-' mean, as in 'submarine' or 'subterranean'?", options: ["Above", "Against", "With", "Under"], correctAnswer: "Under", explanation: "The Latin prefix 'sub-' means under, below, or beneath. A submarine travels under the sea, and subterranean means existing under the earth's surface." }
+            ]
+        };
+
+        // --- DOM ELEMENT REFERENCES ---
+        const loginScreen = document.getElementById('login-screen');
+        const usernameInput = document.getElementById('username');
+        const usernameError = document.getElementById('username-error');
+        const loginBtn = document.getElementById('login-btn');
+        const categorySelectionScreen = document.getElementById('category-selection-screen');
+        const categoryGrid = document.getElementById('category-grid');
+        const historyContainer = document.getElementById('history-container');
+        const historyList = document.getElementById('history-list');
+        const welcomeMessage = document.getElementById('welcome-message');
+        const quizContainer = document.getElementById('quiz-container');
+        const quizTitle = document.getElementById('quiz-title');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const resultsScreen = document.getElementById('results-screen');
+        const scoreText = document.getElementById('score-text');
+        const resultsMessage = document.getElementById('results-message');
+        const backToSkillsBtn = document.getElementById('back-to-skills-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+        const quizHeader = document.getElementById('quiz-header');
+        const quizBody = document.getElementById('quiz-body');
+        const quizFooter = document.getElementById('quiz-footer');
+        const feedbackArea = document.getElementById('feedback-area');
+        const feedbackText = document.getElementById('feedback-text');
+        const explanationText = document.getElementById('explanation-text');
+
+        // --- STATE VARIABLES ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedAnswer = null;
+        let activeQuizData = [];
+        let selectedCategory = '';
+        let quizHistory = [];
+
+        // --- FUNCTIONS ---
+        function handleLogin() {
+            const username = usernameInput.value.trim();
+            if (username) {
+                usernameError.classList.add('hidden');
+                usernameInput.classList.remove('border-red-500');
+                welcomeMessage.textContent = `Welcome, ${username}!`;
+                quizHistory = []; // Reset history on new login
+                updateHistoryDisplay(); // Hide history section
+                showCategorySelection();
+            } else {
+                usernameError.classList.remove('hidden');
+                usernameInput.classList.add('border-red-500');
+            }
+        }
+
+        function showCategorySelection() {
+            loginScreen.classList.add('hidden');
+            quizContainer.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            categorySelectionScreen.classList.remove('hidden');
+            categorySelectionScreen.classList.add('fade-in');
+
+            categoryGrid.innerHTML = ''; 
+            skillCategories.forEach(category => {
+                const button = document.createElement('button');
+                button.textContent = category;
+                button.classList.add('category-btn');
+                button.onclick = () => selectCategory(category);
+                categoryGrid.appendChild(button);
+            });
+        }
+        
+        function selectCategory(category) {
+            selectedCategory = category;
+            activeQuizData = quizData[category] || []; 
+            
+            if (activeQuizData.length === 0) {
+                alert("Sorry, no questions are available for this category yet.");
+                return;
+            }
+
+            quizTitle.textContent = `${category} Quiz`;
+            categorySelectionScreen.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            quizContainer.classList.add('fade-in');
+            startQuiz();
+        }
+
+        function handleLogout() {
+            quizContainer.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            categorySelectionScreen.classList.add('hidden');
+            loginScreen.classList.remove('hidden');
+            loginScreen.classList.add('fade-in');
+            usernameInput.value = '';
+            progressBar.style.width = '0%';
+        }
+        
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            resultsScreen.classList.add('hidden');
+            quizHeader.classList.remove('hidden');
+            quizBody.classList.remove('hidden');
+            quizFooter.classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            selectedAnswer = null;
+            feedbackArea.classList.add('hidden');
+            explanationText.textContent = '';
+            nextBtn.disabled = true;
+            
+            const question = activeQuizData[currentQuestionIndex];
+            
+            const questionArea = document.getElementById('question-area');
+            questionArea.classList.remove('fade-in');
+            void questionArea.offsetWidth;
+            questionArea.classList.add('fade-in');
+
+            questionText.textContent = question.question;
+            updateProgressBar();
+            optionsContainer.innerHTML = '';
+
+            question.options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('option-btn', 'w-full', 'text-left', 'p-4', 'border', 'border-gray-300', 'rounded-lg', 'focus:outline-none', 'focus:ring-2', 'focus:ring-blue-400');
+                button.onclick = () => selectOption(button, option);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function selectOption(button, option) {
+            if (selectedAnswer) return;
+            selectedAnswer = option;
+            const question = activeQuizData[currentQuestionIndex];
+            const correctAnswer = question.correctAnswer;
+            Array.from(optionsContainer.children).forEach(btn => btn.disabled = true);
+            button.classList.add('selected');
+
+            if (option === correctAnswer) {
+                score++;
+                button.classList.add('correct');
+                feedbackText.textContent = "Correct! Well done.";
+                feedbackText.className = 'font-medium text-green-600';
+            } else {
+                button.classList.add('incorrect');
+                feedbackText.textContent = `Sorry, the correct answer was ${correctAnswer}.`;
+                feedbackText.className = 'font-medium text-red-600';
+                Array.from(optionsContainer.children).forEach(btn => {
+                    if (btn.textContent === correctAnswer) btn.classList.add('correct');
+                });
+            }
+            
+            explanationText.textContent = question.explanation;
+            feedbackArea.classList.remove('hidden');
+            nextBtn.disabled = false;
+        }
+        
+        function updateProgressBar() {
+            const progressPercentage = ((currentQuestionIndex) / activeQuizData.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+        }
+        
+        function goToNextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < activeQuizData.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            progressBar.style.width = '100%';
+            quizBody.classList.add('hidden');
+            quizFooter.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            scoreText.textContent = `${score} / ${activeQuizData.length}`;
+            
+            const scorePercentage = (score / activeQuizData.length) * 100;
+            let message = '';
+            if (scorePercentage === 100) message = "Perfect score! You're a genius!";
+            else if (scorePercentage >= 75) message = "Great job! You really know your stuff.";
+            else if (scorePercentage >= 50) message = "Not bad! A little more practice and you'll be an expert.";
+            else message = "Keep trying! Every attempt is a step forward.";
+            resultsMessage.textContent = message;
+
+            // Save the result to history
+            const result = {
+                category: selectedCategory,
+                score: score,
+                total: activeQuizData.length,
+                date: new Date().toLocaleDateString()
+            };
+            quizHistory.unshift(result); // Add to the beginning of the array
+            updateHistoryDisplay();
+        }
+
+        function updateHistoryDisplay() {
+            if (quizHistory.length > 0) {
+                historyContainer.classList.remove('hidden');
+                historyList.innerHTML = '';
+                quizHistory.forEach(result => {
+                    const item = document.createElement('div');
+                    item.className = 'bg-gray-50 p-3 rounded-lg border border-gray-200 flex justify-between items-center';
+                    item.innerHTML = `
+                        <div>
+                            <p class="font-semibold text-gray-700">${result.category}</p>
+                            <p class="text-sm text-gray-500">Completed on ${result.date}</p>
+                        </div>
+                        <p class="font-bold text-lg text-blue-500">${result.score}/${result.total}</p>
+                    `;
+                    historyList.appendChild(item);
+                });
+            } else {
+                historyContainer.classList.add('hidden');
+            }
+        }
+
+        // --- EVENT LISTENERS ---
+        loginBtn.addEventListener('click', handleLogin);
+        usernameInput.addEventListener('keypress', (e) => e.key === 'Enter' && handleLogin());
+        nextBtn.addEventListener('click', goToNextQuestion);
+        backToSkillsBtn.addEventListener('click', showCategorySelection);
+        logoutBtn.addEventListener('click', handleLogout);
+    </script>
+</body>
+</html>
+
